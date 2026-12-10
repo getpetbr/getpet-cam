@@ -38,6 +38,7 @@ dependencies {
     implementation("androidx.camera:camera-video:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
     implementation("androidx.camera:camera-effects:$camerax")   // marca d'água (OverlayEffect)
+    implementation("com.google.guava:guava:33.3.1-android")      // exigida pela API da câmera (ListenableFuture)
 
     // Nuvem: Firebase Storage + login anônimo do aparelho
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
