@@ -1,0 +1,46 @@
+name: Gerar APK GetPet Cam
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Coloca o arquivo do Firebase a partir do segredo GOOGLE_SERVICES_JSON
+      # (Settings > Secrets and variables > Actions). Se o arquivo já estiver
+      # no repositório em app/google-services.json, este passo não faz nada.
+      - name: Arquivo do Firebase
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            if [ -z "$GSJ" ]; then
+              echo "::error::Falta o app/google-services.json (ou o segredo GOOGLE_SERVICES_JSON). Veja o LEIA-ME, passo 1."
+              exit 1
+            fi
+            printf '%s' "$GSJ" > app/google-services.json
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Compilar APK
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GetPetCam-apk
+          path: app/build/outputs/apk/debug/*.apk

@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// GetPet Cam — arquivos (Storage)
+//  videos/<placa>/<dia>/<arquivo>.mp4  trechos de 10 min (guardados 90 dias)
+//  live/<email>.jpg                    foto a cada 30 s para o mosaico ao vivo
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function email() {
+      return request.auth != null && request.auth.token.email != null
+             ? request.auth.token.email.lower() : '';
+    }
+    function isEquipe() {
+      return email() != '' &&
+        firestore.exists(/databases/(default)/documents/equipe/$(email()));
+    }
+    function motoristaAtivo() {
+      return email() != '' &&
+        firestore.exists(/databases/(default)/documents/motoristas/$(email())) &&
+        firestore.get(/databases/(default)/documents/motoristas/$(email())).data.ativo == true;
+    }
+
+    // Vídeos: motorista ativo só ENVIA (não lê, não troca, não apaga). A equipe assiste e baixa.
+    match /videos/{veiculo}/{dia}/{arquivo} {
+      allow create: if motoristaAtivo()
+                    && request.resource.size < 400 * 1024 * 1024
+                    && request.resource.contentType == 'video/mp4';
+      allow read: if isEquipe();
+      allow update, delete: if false;
+    }
+
+    // Foto ao vivo: cada motorista sobrescreve só a própria; a equipe vê.
+    match /live/{arquivo} {
+      allow write: if motoristaAtivo()
+                   && arquivo == email() + '.jpg'
+                   && request.resource.size < 300 * 1024
+                   && request.resource.contentType == 'image/jpeg';
+      allow read: if isEquipe();
+    }
+  }
+}

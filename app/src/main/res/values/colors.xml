@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta travada GetPet (Identidade Visual) -->
+    <color name="navy">#00234B</color>
+    <color name="navy_deep">#001630</color>
+    <color name="orange">#FF741D</color>
+    <color name="cream">#FCF8ED</color>
+    <color name="cream_dim">#B3FCF8ED</color>
+    <color name="rec_red">#E5383B</color>
+    <color name="go_green">#22C55E</color>
+</resources>

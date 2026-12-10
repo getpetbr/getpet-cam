@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GetPet Cam · Central</title>
+<meta name="robots" content="noindex,nofollow">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE operacional, calmo, direto · IDEA central de monitoramento da frota · COLOUR marinho GetPet, laranja de acento, verde = gravando · TYPE DM Sans · LAYOUT barra fixa + abas + grade de cartões */
+:root{--navy:#00234B;--deep:#001630;--orange:#FF741D;--cream:#FCF8ED;--bg:#F3F5F8;--card:#fff;--ink:#0D1B2E;--mut:#5B6B80;--line:#DCE2EA;--green:#16A34A;--red:#DC2626;--amber:#D97706}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "DM Sans",system-ui,sans-serif}
+button,input,select{font:inherit}
+.hide{display:none!important}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:42px;font-weight:700;cursor:pointer;background:var(--navy);color:#fff}
+.btn.o{background:var(--orange);color:var(--deep)}.btn.g{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.r{background:#fff;color:var(--red);border:1px solid #f3c4c4}.btn.s{padding:6px 12px;min-height:34px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:12px 0 4px}
+.err{color:var(--red);font-weight:500;min-height:1.4em;margin-top:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ Configuração inicial / Login ============ -->
+<style>
+.gate{min-height:100vh;display:grid;place-items:center;background:var(--navy);padding:24px}
+.gate .box{width:min(420px,100%);background:#fff;border-radius:18px;padding:28px}
+.gate img{display:block;width:150px;margin:0 auto 8px}
+.gate h1{font-size:22px;margin:6px 0 2px;text-align:center}
+.gate p{color:var(--mut);margin:0 0 6px;text-align:center;font-size:14px}
+.gate textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.4 ui-monospace,monospace}
+.gate .btn{width:100%;margin-top:14px}
+</style>
+<section id="vSetup" class="gate hide">
+  <div class="box">
+    <img src="logo.png" alt="GetPet">
+    <h1>Conectar ao Firebase</h1>
+    <p>Cole a configuração do app Web do seu projeto Firebase (Configurações do projeto › Seus apps › Config).</p>
+    <textarea id="cfgTxt" placeholder='const firebaseConfig = {&#10;  apiKey: "...",&#10;  authDomain: "...",&#10;  projectId: "...",&#10;  storageBucket: "...",&#10;  messagingSenderId: "...",&#10;  appId: "..."&#10;};'></textarea>
+    <button class="btn o" id="cfgSave">Salvar e continuar</button>
+    <div class="err" id="cfgErr"></div>
+  </div>
+</section>
+
+<section id="vLogin" class="gate hide">
+  <form class="box" id="loginForm">
+    <img src="logo.png" alt="GetPet">
+    <h1>Central GetPet Cam</h1>
+    <p>Acesso da equipe</p>
+    <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" required>
+    <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required>
+    <button class="btn o" type="submit" id="lBtn">Entrar</button>
+    <div class="err" id="lErr"></div>
+  </form>
+</section>
+
+<!-- ============ Painel ============ -->
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:var(--cream);display:flex;align-items:center;gap:18px;padding:10px max(3vw,14px);flex-wrap:wrap}
+.top img{height:38px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.tabs a{color:var(--cream);text-decoration:none;padding:9px 14px;border-radius:10px;font-weight:700;opacity:.75}
+.tabs a.on{background:rgba(255,255,255,.12);opacity:1;box-shadow:inset 0 -3px 0 var(--orange)}
+.who{font-size:13px;opacity:.85;display:flex;gap:10px;align-items:center}
+@media(max-width:700px){.top{gap:8px}.tabs{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}.tabs a{flex:none}.who{margin-left:auto}}
+.who button{background:none;border:1px solid rgba(252,248,237,.35);color:var(--cream);border-radius:8px;padding:6px 10px;cursor:pointer}
+main{padding:22px max(3vw,14px) 60px;max-width:1500px;margin:0 auto}
+h2{font-size:26px;margin:0 0 4px;line-height:1.1}
+.sub{color:var(--mut);margin:0 0 16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.bar>div{flex:1 1 170px}.bar label{margin-top:0}
+</style>
+<div id="vApp" class="hide">
+  <header class="top">
+    <img src="logo.png" alt="GetPet">
+    <nav class="tabs" id="tabs">
+      <a href="#ao-vivo" data-v="live">Ao vivo</a>
+      <a href="#videos" data-v="videos">Vídeos</a>
+      <a href="#motoristas" data-v="drivers">Motoristas</a>
+      <a href="#equipe" data-v="team" id="tabTeam">Equipe</a>
+    </nav>
+    <div class="who"><span id="meName"></span><button id="logout">Sair</button></div>
+  </header>
+
+  <main>
+  <!-- ---------- AO VIVO ---------- -->
+  <style>
+  .kpis{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 16px;display:flex;align-items:center;gap:10px;font-weight:700}
+  .kpi b{font-size:26px;line-height:1}
+  .dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+  .d-rec{background:var(--green);box-shadow:0 0 0 4px rgba(22,163,74,.18);animation:pulse 1.6s infinite}
+  .d-lost{background:var(--amber)}.d-idle{background:#94A3B8}.d-off{background:#CBD5E1}
+  @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(22,163,74,0)}}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+  .card.rec{border-color:#86efac}.card.lost{border-color:#fcd34d}
+  .ph{aspect-ratio:3/4;max-height:300px;background:var(--deep);position:relative;display:grid;place-items:center;color:var(--cream)}
+  .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ph .ini{font-size:40px;font-weight:800;opacity:.35}
+  .ph .tag{position:absolute;left:10px;top:10px;background:rgba(0,22,48,.8);color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;display:flex;gap:7px;align-items:center}
+  .ph .age{position:absolute;right:10px;bottom:10px;background:rgba(0,22,48,.75);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px}
+  .cb{padding:12px 14px}
+  .cb h3{margin:0;font-size:17px}
+  .cb .v{color:var(--mut);font-size:13px}
+  .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:6px;color:var(--ink)}
+  .empty{background:#fff;border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mut)}
+  </style>
+  <section id="vLive">
+    <h2>Ao vivo</h2>
+    <p class="sub">Atualiza sozinho. Foto de cada celular gravando a cada 30 segundos.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="bar"><div><label for="liveQ">Buscar</label><input id="liveQ" placeholder="Nome ou placa"></div></div>
+    <div class="grid" id="liveGrid"></div>
+  </section>
+
+  <!-- ---------- VÍDEOS ---------- -->
+  <style>
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:12px;color:var(--mut);background:#F8FAFC}
+  td.n{text-align:right;white-space:nowrap}.nw{white-space:nowrap}
+  .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#EEF2F7}
+  .pill.ok{background:#DCFCE7;color:#166534}.pill.no{background:#FEE2E2;color:#991B1B}.pill.w{background:#FEF3C7;color:#92400E}
+  @media(max-width:700px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 12px 3px 8.5em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mut);font-size:12px}}
+  </style>
+  <section id="vVideos" class="hide">
+    <h2>Vídeos</h2>
+    <p class="sub">Trechos de 10 minutos. Cada vídeo fica guardado por 90 dias e depois é apagado automaticamente.</p>
+    <div class="bar">
+      <div><label for="fDe">De</label><input type="date" id="fDe"></div>
+      <div><label for="fAte">Até</label><input type="date" id="fAte"></div>
+      <div><label for="fMot">Motorista</label><select id="fMot"><option value="">Todos</option></select></div>
+      <div style="flex:0 0 auto"><button class="btn" id="fGo">Buscar</button></div>
+    </div>
+    <div id="vidOut"></div>
+  </section>
+
+  <!-- ---------- MOTORISTAS ---------- -->
+  <section id="vDrivers" class="hide">
+    <div class="bar" style="justify-content:space-between;align-items:center">
+      <div style="flex:1 1 300px"><h2>Motoristas</h2><p class="sub" style="margin:0">Crie o acesso, envie ao motorista e gerencie o cadastro.</p></div>
+      <div style="flex:0 0 auto"><button class="btn o" id="newDriver">+ Novo motorista</button></div>
+    </div>
+    <div class="bar"><div><label for="drvQ">Buscar</label><input id="drvQ" placeholder="Nome, login ou placa"></div>
+      <div style="flex:0 0 auto"><label><input type="checkbox" id="drvInat" style="width:auto"> Mostrar desativados</label></div></div>
+    <div id="drvOut"></div>
+  </section>
+
+  <!-- ---------- EQUIPE ---------- -->
+  <section id="vTeam" class="hide">
+    <div class="bar" style="justify-content:space-between;align-items:center">
+      <div style="flex:1 1 300px"><h2>Equipe da Central</h2><p class="sub" style="margin:0">Quem acessa este painel. Administradores podem incluir e remover pessoas.</p></div>
+      <div style="flex:0 0 auto"><button class="btn o" id="newMember">+ Nova pessoa</button></div>
+    </div>
+    <div id="teamOut"></div>
+  </section>
+  </main>
+</div>
+
+<!-- ============ Janela (modal) ============ -->
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,10,25,.6);z-index:20;display:grid;place-items:center;padding:16px}
+.mbox{background:#fff;border-radius:18px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:22px}
+.mbox.wide{width:min(980px,100%)}
+.mbox h3{margin:0 0 6px;font-size:20px}
+.mhead{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--mut);padding:4px 8px}
+.mrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.msg{white-space:pre-wrap;background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
+video,.big{width:100%;max-height:72vh;background:#000;border-radius:12px;display:block;object-fit:contain}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:520px){.two{grid-template-columns:1fr}}
+</style>
+<div id="modal" class="modal hide"><div class="mbox" id="mbox"></div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, getDocs, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import { getStorage, ref, getDownloadURL, getMetadata } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js";
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+const CFG = window.GETPET || {};
+const DOMINIO = CFG.dominioLogin || "getpet.com.br";
+const DIA = 86400000, RETENCAO = 90;
+
+/* ---------------- Configuração do Firebase ---------------- */
+function loadConfig() {
+  if (CFG.firebase && CFG.firebase.apiKey) return CFG.firebase;
+  try { const s = localStorage.getItem("getpet_fb"); if (s) return JSON.parse(s); } catch {}
+  return null;
+}
+function parseConfig(txt) {
+  const out = {}; const re = /(\w+)\s*:\s*["']([^"']+)["']/g; let m;
+  while ((m = re.exec(txt))) out[m[1]] = m[2];
+  return out.apiKey && out.projectId && out.appId ? out : null;
+}
+$("cfgSave").onclick = () => {
+  const c = parseConfig($("cfgTxt").value);
+  if (!c) { $("cfgErr").textContent = "Não reconheci a configuração. Cole o bloco inteiro com apiKey, projectId e appId."; return; }
+  try { localStorage.setItem("getpet_fb", JSON.stringify(c)); } catch {}
+  location.reload();
+};
+
+const fbCfg = loadConfig();
+if (!fbCfg) { show("vSetup", true); throw new Error("sem configuração"); }
+
+const app = initializeApp(fbCfg);
+const auth = getAuth(app), db = getFirestore(app), st = getStorage(app);
+// App secundário: cria logins de motoristas sem deslogar quem está usando o painel.
+const sec = initializeApp(fbCfg, "criador"); const secAuth = getAuth(sec);
+
+let me = null, motoristas = new Map(), status = new Map(), photos = new Map(), equipe = new Map();
+let unsub = [];
+
+/* ---------------- Login da equipe ---------------- */
+$("loginForm").onsubmit = async e => {
+  e.preventDefault(); $("lErr").textContent = ""; $("lBtn").disabled = true;
+  try { await signInWithEmailAndPassword(auth, $("lEmail").value.trim(), $("lSenha").value); }
+  catch (err) { $("lErr").textContent = /invalid|wrong|not-found|credential/.test(err.code || "") ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + (err.code || err.message); }
+  $("lBtn").disabled = false;
+};
+$("logout").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async user => {
+  unsub.forEach(f => f()); unsub = [];
+  if (!user) { show("vApp", false); show("vLogin", true); return; }
+  const email = (user.email || "").toLowerCase();
+  let d = null;
+  try { d = await getDoc(doc(db, "equipe", email)); } catch {}
+  if (!d || !d.exists()) {
+    $("lErr").textContent = "Este login não faz parte da equipe da Central.";
+    await signOut(auth); return;
+  }
+  me = { email, ...d.data() };
+  $("meName").textContent = me.nome || email;
+  show("tabTeam", me.papel === "admin");
+  show("vLogin", false); show("vApp", true);
+  startData(); route();
+});
+
+/* ---------------- Navegação por abas ---------------- */
+const VIEWS = { "ao-vivo": "vLive", "videos": "vVideos", "motoristas": "vDrivers", "equipe": "vTeam" };
+function route() {
+  let h = location.hash.slice(1); if (!VIEWS[h] || (h === "equipe" && me?.papel !== "admin")) h = "ao-vivo";
+  for (const [k, id] of Object.entries(VIEWS)) show(id, k === h);
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + h));
+  if (h === "videos" && !$("vidOut").dataset.loaded) loadVideos();
+}
+addEventListener("hashchange", route);
+
+/* ---------------- Dados em tempo real ---------------- */
+function startData() {
+  unsub.push(onSnapshot(collection(db, "motoristas"), s => {
+    motoristas = new Map(s.docs.map(x => [x.id, x.data()]));
+    renderLive(); renderDrivers(); fillDriverFilter();
+  }));
+  unsub.push(onSnapshot(collection(db, "status"), s => {
+    status = new Map(s.docs.map(x => [x.id, x.data()]));
+    renderLive(); refreshPhotos();
+  }));
+  if (me.papel === "admin") unsub.push(onSnapshot(collection(db, "equipe"), s => {
+    equipe = new Map(s.docs.map(x => [x.id, x.data()])); renderTeam();
+  }));
+}
+setInterval(() => { if (me) renderLive(); }, 10000);
+setInterval(() => { if (me) refreshPhotos(); }, 30000);
+
+/* ---------------- Utilidades de tempo ---------------- */
+const ms = t => t?.toMillis ? t.toMillis() : (t ? +t : 0);
+const hhmm = t => t ? new Date(ms(t)).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—";
+const dataHora = t => t ? new Date(ms(t)).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
+function dur(msv) { const s = Math.max(0, Math.floor(msv / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${String(m).padStart(2, "0")}min` : `${m} min`; }
+function ago(t) { if (!t) return "nunca"; const d = Date.now() - ms(t); if (d < 60000) return "agora"; if (d < 3600000) return `há ${Math.floor(d / 60000)} min`; if (d < DIA) return `há ${Math.floor(d / 3600000)} h`; return `há ${Math.floor(d / DIA)} dias`; }
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const initials = n => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+
+/* ---------------- AO VIVO ---------------- */
+function situacao(s) {
+  if (!s || !s.ultimoSinal) return { k: "off", t: "Nunca conectou", o: 3 };
+  const age = Date.now() - ms(s.ultimoSinal);
+  if (s.gravando && age < 180000) return { k: "rec", t: "Gravando há " + dur(Date.now() - ms(s.inicio || s.ultimoSinal)), o: 0 };
+  if (s.gravando) return { k: "lost", t: "Sem sinal " + ago(s.ultimoSinal), o: 1 };
+  if (age < 600000) return { k: "idle", t: "App aberto, sem gravar", o: 2 };
+  return { k: "off", t: "Desligado · visto " + ago(s.ultimoSinal), o: 3 };
+}
+function renderLive() {
+  if (!me) return;
+  const q = $("liveQ").value.trim().toLowerCase();
+  const rows = [...motoristas].filter(([, m]) => m.ativo !== false).map(([email, m]) => ({ email, m, s: status.get(email), x: situacao(status.get(email)) }))
+    .filter(r => !q || (r.m.nome + " " + r.m.placa).toLowerCase().includes(q))
+    .sort((a, b) => a.x.o - b.x.o || (a.m.nome || "").localeCompare(b.m.nome || ""));
+  const c = { rec: 0, lost: 0, idle: 0, off: 0 }; rows.forEach(r => c[r.x.k]++);
+  $("kpis").innerHTML = `
+    <div class="kpi"><span class="dot d-rec"></span><b>${c.rec}</b> gravando</div>
+    <div class="kpi"><span class="dot d-lost"></span><b>${c.lost}</b> sem sinal</div>
+    <div class="kpi"><span class="dot d-idle"></span><b>${c.idle}</b> app aberto</div>
+    <div class="kpi"><span class="dot d-off"></span><b>${c.off}</b> desligados</div>`;
+  if (!rows.length) { $("liveGrid").innerHTML = `<div class="empty">Nenhum motorista ativo${q ? " com essa busca" : ". Cadastre na aba Motoristas"}.</div>`; return; }
+  $("liveGrid").innerHTML = rows.map(({ email, m, s, x }) => {
+    const p = photos.get(email), live = x.k === "rec" || x.k === "lost";
+    return `<article class="card ${x.k}" data-email="${esc(email)}">
+      <div class="ph">${live && p ? `<img src="${esc(p.url)}" alt="Foto ao vivo de ${esc(m.nome)}">` : `<span class="ini">${esc(initials(m.nome))}</span>`}
+        <span class="tag"><span class="dot d-${x.k}"></span>${esc(x.t)}</span>
+        ${live && p ? `<span class="age">foto ${esc(hhmm(p.at))}</span>` : ""}</div>
+      <div class="cb"><h3>${esc(m.nome)}</h3><div class="v">${esc([m.veiculo, m.placa].filter(Boolean).join(" · "))}</div>
+        <div class="meta">${s?.camera && live ? `<span>Câmera ${esc(s.camera)}</span>` : ""}
+          ${s?.bateria >= 0 ? `<span>Bateria ${esc(s.bateria)}%</span>` : ""}
+          ${s?.pendentes ? `<span>${esc(s.pendentes)} vídeo(s) a enviar</span>` : ""}
+          <span>Sinal ${esc(ago(s?.ultimoSinal))}</span></div></div></article>`;
+  }).join("");
+}
+$("liveQ").oninput = renderLive;
+async function photoOf(email) {
+  const r = ref(st, `live/${email}.jpg`);
+  const [meta, url] = await Promise.all([getMetadata(r), getDownloadURL(r)]);
+  return { url: url + "&t=" + Date.now(), at: new Date(meta.updated) };
+}
+async function refreshPhotos() {
+  const ativos = [...status].filter(([, s]) => s.gravando).map(([e]) => e);
+  await Promise.all(ativos.map(async e => { try { photos.set(e, await photoOf(e)); } catch {} }));
+  renderLive();
+}
+$("liveGrid").onclick = e => { const c = e.target.closest(".card"); if (c) openLive(c.dataset.email); };
+let liveTimer = null;
+async function openLive(email) {
+  const m = motoristas.get(email) || {}, s = status.get(email), x = situacao(s);
+  modal(`<div class="mhead"><div><h3>${esc(m.nome)}</h3><div class="sub" style="margin:0">${esc([m.veiculo, m.placa].filter(Boolean).join(" · "))} · ${esc(x.t)}</div></div><button class="x" data-close>×</button></div>
+    <div id="liveBig" style="margin-top:12px"><div class="empty">Carregando foto…</div></div>
+    <div class="mrow"><button class="btn" id="lvVid">Ver vídeos de hoje</button></div>`, true);
+  const load = async () => {
+    try { const p = await photoOf(email); $("liveBig") && ($("liveBig").innerHTML = `<img class="big" src="${esc(p.url)}" alt=""><p class="sub" style="margin:6px 0 0">Foto de ${esc(dataHora(p.at))} · atualiza a cada 30 s</p>`); }
+    catch { $("liveBig") && ($("liveBig").innerHTML = `<div class="empty">Sem foto. A foto aparece quando o celular está gravando.</div>`); }
+  };
+  load(); liveTimer = setInterval(load, 30000);
+  $("lvVid").onclick = () => { closeModal(); $("fDe").value = $("fAte").value = todayStr(); $("fMot").value = email; location.hash = "videos"; loadVideos(); };
+}
+
+/* ---------------- VÍDEOS ---------------- */
+$("fDe").value = $("fAte").value = todayStr();
+function fillDriverFilter() {
+  const cur = $("fMot").value;
+  $("fMot").innerHTML = `<option value="">Todos</option>` + [...motoristas].sort((a, b) => (a[1].nome || "").localeCompare(b[1].nome || ""))
+    .map(([e, m]) => `<option value="${esc(e)}">${esc(m.nome)} · ${esc(m.placa)}</option>`).join("");
+  $("fMot").value = cur;
+}
+$("fGo").onclick = loadVideos;
+let videos = [];
+async function loadVideos() {
+  $("vidOut").dataset.loaded = 1;
+  const de = new Date($("fDe").value + "T00:00:00"), ate = new Date(($("fAte").value || $("fDe").value) + "T00:00:00");
+  if (isNaN(de) || isNaN(ate)) return;
+  ate.setDate(ate.getDate() + 1);
+  $("vidOut").innerHTML = `<div class="empty">Buscando…</div>`;
+  try {
+    const snap = await getDocs(query(collection(db, "videos"), where("inicio", ">=", Timestamp.fromDate(de)), where("inicio", "<", Timestamp.fromDate(ate)), orderBy("inicio", "desc"), limit(1000)));
+    const mot = $("fMot").value;
+    videos = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(v => !mot || v.email === mot);
+    renderVideos();
+  } catch (e) { $("vidOut").innerHTML = `<div class="empty">Erro ao buscar: ${esc(e.code || e.message)}</div>`; }
+}
+function renderVideos() {
+  if (!videos.length) { $("vidOut").innerHTML = `<div class="empty">Nenhum vídeo nesse período.</div>`; return; }
+  $("vidOut").innerHTML = `<p class="sub">${videos.length} trecho(s)</p><table class="stack"><thead><tr><th>Início</th><th>Motorista</th><th>Placa</th><th>Tamanho</th><th>Guardado até</th><th></th></tr></thead><tbody>` +
+    videos.map((v, i) => {
+      const base = ms(v.enviadoEm) || ms(v.inicio), left = RETENCAO - Math.floor((Date.now() - base) / DIA);
+      const ate = new Date(base + RETENCAO * DIA).toLocaleDateString("pt-BR");
+      return `<tr><td data-l="Início" class="nw">${esc(dataHora(v.inicio))}</td><td data-l="Motorista">${esc(v.nome || v.email)}</td><td data-l="Placa" class="nw">${esc(v.placa)}</td>
+        <td data-l="Tamanho" class="n">${esc((v.tamanho / 1048576 || 0).toFixed(0))} MB</td>
+        <td data-l="Guardado até" class="nw">${esc(ate)} <span class="pill ${left <= 10 ? "w" : ""}">${esc(Math.max(left, 0))} dias</span></td>
+        <td><div class="acts"><button class="btn s" data-play="${i}">Assistir</button><button class="btn g s" data-dl="${i}">Baixar</button></div></td></tr>`;
+    }).join("") + `</tbody></table>`;
+}
+$("vidOut").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const v = videos[b.dataset.play ?? b.dataset.dl]; if (!v) return;
+  b.disabled = true;
+  try {
+    const url = await getDownloadURL(ref(st, v.path));
+    if (b.dataset.play !== undefined) {
+      modal(`<div class="mhead"><div><h3>${esc(v.nome)} · ${esc(v.placa)}</h3><div class="sub" style="margin:0">${esc(dataHora(v.inicio))}</div></div><button class="x" data-close>×</button></div>
+        <video controls autoplay playsinline src="${esc(url)}" style="margin-top:12px"></video>
+        <div class="mrow"><a class="btn g" href="${esc(url)}" target="_blank" rel="noopener">Abrir em nova aba para baixar</a></div>`, true);
+    } else {
+      // Baixa o arquivo; se o navegador bloquear, abre em nova aba (menu ⋮ › Baixar).
+      try {
+        const blob = await (await fetch(url)).blob();
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = v.arquivo || "video.mp4";
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch {
+        modal(`<div class="mhead"><h3>Baixar vídeo</h3><button class="x" data-close>×</button></div>
+          <p class="sub">Clique no botão. O vídeo abre em outra aba: use o menu ⋮ do vídeo › Baixar.</p>
+          <div class="mrow"><a class="btn o" href="${esc(url)}" target="_blank" rel="noopener">Abrir vídeo</a><button class="btn g" data-close>Fechar</button></div>`);
+      }
+    }
+  } catch (err) { alert("Não foi possível abrir o vídeo: " + (err.code || err.message)); }
+  b.disabled = false;
+};
+
+/* ---------------- MOTORISTAS ---------------- */
+function renderDrivers() {
+  if (!me) return;
+  const q = $("drvQ").value.trim().toLowerCase(), inat = $("drvInat").checked;
+  const rows = [...motoristas].filter(([e, m]) => (inat || m.ativo !== false) && (!q || `${m.nome} ${e} ${m.placa}`.toLowerCase().includes(q)))
+    .sort((a, b) => (a[1].nome || "").localeCompare(b[1].nome || ""));
+  if (!rows.length) { $("drvOut").innerHTML = `<div class="empty">Nenhum motorista. Clique em “+ Novo motorista”.</div>`; return; }
+  $("drvOut").innerHTML = `<table class="stack"><thead><tr><th>Nome</th><th>Login</th><th>Veículo</th><th>WhatsApp</th><th>Situação</th><th></th></tr></thead><tbody>` +
+    rows.map(([e, m]) => `<tr><td data-l="Nome"><b>${esc(m.nome)}</b></td><td data-l="Login">${esc(e)}</td>
+      <td data-l="Veículo">${esc([m.veiculo, m.placa].filter(Boolean).join(" · "))}</td><td data-l="WhatsApp" class="nw">${esc(m.telefone || "—")}</td>
+      <td data-l="Situação">${m.ativo === false ? `<span class="pill no">Desativado</span>` : `<span class="pill ok">Ativo</span>`}</td>
+      <td><div class="acts"><button class="btn g s" data-ed="${esc(e)}">Editar</button>
+        <button class="btn g s" data-acc="${esc(e)}">Novo acesso</button>
+        ${m.ativo === false ? `<button class="btn g s" data-on="${esc(e)}">Reativar</button>` : `<button class="btn r s" data-off="${esc(e)}">Desativar</button>`}</div></td></tr>`).join("") + `</tbody></table>`;
+}
+$("drvQ").oninput = renderDrivers; $("drvInat").onchange = renderDrivers;
+$("newDriver").onclick = () => driverForm();
+$("drvOut").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.ed) driverForm(b.dataset.ed);
+  if (b.dataset.off && confirm("Desativar este motorista? O app dele deixa de gravar. Os vídeos continuam guardados.")) await updateDoc(doc(db, "motoristas", b.dataset.off), { ativo: false });
+  if (b.dataset.on) await updateDoc(doc(db, "motoristas", b.dataset.on), { ativo: true });
+  if (b.dataset.acc) accessForm(b.dataset.acc);
+};
+
+function driverForm(email) {
+  const m = email ? motoristas.get(email) : {};
+  modal(`<div class="mhead"><h3>${email ? "Editar motorista" : "Novo motorista"}</h3><button class="x" data-close>×</button></div>
+    <form id="dF">
+      <label for="dNome">Nome que aparece no vídeo</label><input id="dNome" required maxlength="40" value="${esc(m.nome)}" placeholder="Carlos Silva">
+      <div class="two"><div><label for="dVei">Veículo (modelo e cor)</label><input id="dVei" maxlength="30" value="${esc(m.veiculo)}" placeholder="Fiat Mobi branco"></div>
+      <div><label for="dPla">Placa</label><input id="dPla" required maxlength="8" value="${esc(m.placa)}" placeholder="ABC1D23" style="text-transform:uppercase"></div></div>
+      <label for="dTel">WhatsApp do motorista (com DDD)</label><input id="dTel" inputmode="tel" value="${esc(m.telefone)}" placeholder="(11) 98765-4321">
+      ${email ? `<p class="sub" style="margin:10px 0 0">Login: <b>${esc(email)}</b></p>` : `${passField("dSenha")}<p class="sub" style="margin:6px 0 0">O login é criado a partir do nome (ex.: carlos.silva@${esc(DOMINIO)}).</p>`}
+      <div class="err" id="dErr"></div>
+      <div class="mrow"><button class="btn o" type="submit" id="dOk">${email ? "Salvar" : "Criar acesso"}</button><button class="btn g" type="button" data-close>Cancelar</button></div>
+    </form>`);
+  $("dF").onsubmit = async ev => {
+    ev.preventDefault(); $("dOk").disabled = true; $("dErr").textContent = "";
+    const data = { nome: $("dNome").value.trim().replace(/\s+/g, " "), veiculo: $("dVei").value.trim(), placa: $("dPla").value.toUpperCase().replace(/[^A-Z0-9]/g, ""), telefone: $("dTel").value.trim() };
+    try {
+      if (email) { await updateDoc(doc(db, "motoristas", email), data); closeModal(); }
+      else { const senha = readPass("dSenha"); const acc = await createLogin(data.nome, senha); await setDoc(doc(db, "motoristas", acc.email), { ...data, ativo: true, criadoEm: serverTimestamp(), criadoPor: me.email }); showAccess(acc, data); }
+    } catch (err) { $("dErr").textContent = "Erro: " + (err.code || err.message); $("dOk").disabled = false; }
+  };
+}
+
+const slug = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z\s]/g, "").trim().split(/\s+/);
+/** Campo de senha: a equipe digita (mín. 6) ou deixa em branco para o painel gerar. */
+function passField(id) {
+  return `<label for="${id}">Senha</label>
+    <div style="display:flex;gap:8px"><input id="${id}" type="text" minlength="6" maxlength="30" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+    <button type="button" class="btn g s" style="flex:none" onclick="document.getElementById('${id}').value='${genPass()}'">Gerar</button></div>
+    <p class="sub" style="margin:4px 0 0;font-size:13px">Deixe em branco para o painel criar uma senha.</p>`;
+}
+function readPass(id) {
+  const v = ($(id)?.value || "").trim();
+  if (v && v.length < 6) throw new Error("A senha precisa ter pelo menos 6 caracteres.");
+  return v;
+}
+function genPass() { const a = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"; const r = crypto.getRandomValues(new Uint32Array(8)); return [...r].map(x => a[x % a.length]).join(""); }
+async function createLogin(nome, senhaDigitada) {
+  const w = slug(nome); const base = (w.length > 1 ? `${w[0]}.${w[w.length - 1]}` : w[0] || "motorista");
+  const senha = senhaDigitada || genPass();
+  for (let i = 1; i <= 30; i++) {
+    const email = `${base}${i > 1 ? i : ""}@${DOMINIO}`;
+    if (motoristas.has(email)) continue;
+    try { await createUserWithEmailAndPassword(secAuth, email, senha); await signOut(secAuth); return { email, senha }; }
+    catch (e) { if (e.code !== "auth/email-already-in-use") throw e; }
+  }
+  throw new Error("Não consegui gerar um login livre para esse nome.");
+}
+function accessForm(oldEmail) {
+  const m = motoristas.get(oldEmail); if (!m) return;
+  modal(`<div class="mhead"><h3>Novo acesso · ${esc(m.nome)}</h3><button class="x" data-close>×</button></div>
+    <p class="sub">Cria um login novo com a senha abaixo. O login antigo (<b>${esc(oldEmail)}</b>) para de funcionar.</p>
+    <form id="aF">${passField("aSenha")}<div class="err" id="aErr"></div>
+      <div class="mrow"><button class="btn o" type="submit" id="aOk">Gerar novo acesso</button><button class="btn g" type="button" data-close>Cancelar</button></div></form>`);
+  $("aF").onsubmit = async ev => {
+    ev.preventDefault(); $("aOk").disabled = true;
+    try { await newAccess(oldEmail, readPass("aSenha")); }
+    catch (err) { $("aErr").textContent = err.code ? "Erro: " + err.code : err.message; $("aOk").disabled = false; }
+  };
+}
+async function newAccess(oldEmail, senha) {
+  const m = motoristas.get(oldEmail); if (!m) return;
+  {
+    const acc = await createLogin(m.nome, senha);
+    const { criadoEm, ...rest } = m;
+    await setDoc(doc(db, "motoristas", acc.email), { ...rest, ativo: true, criadoEm: serverTimestamp(), criadoPor: me.email, substitui: oldEmail });
+    await updateDoc(doc(db, "motoristas", oldEmail), { ativo: false, substituidoPor: acc.email });
+    showAccess(acc, m);
+  }
+}
+function showAccess(acc, m) {
+  const primeiro = (m.nome || "").split(" ")[0];
+  const msg = `Olá, ${primeiro}! Seu acesso ao app GetPet Cam:\n\nLogin: ${acc.email}\nSenha: ${acc.senha}\n` +
+    (CFG.linkApp ? `\nBaixe o app: ${CFG.linkApp}\n` : "") +
+    `\nNo app: entre com o login e a senha, libere câmera, microfone e notificações e, quando pedir, a economia de bateria.\nNo veículo, o vídeo vai mostrar: ${m.nome} · ${[m.veiculo, m.placa].filter(Boolean).join(" · ")}.`;
+  const tel = (m.telefone || "").replace(/\D/g, ""), full = tel ? (tel.length <= 11 ? "55" + tel : tel) : "";
+  const wa = `https://wa.me/${full}?text=${encodeURIComponent(msg)}`;
+  modal(`<div class="mhead"><h3>Acesso criado</h3><button class="x" data-close>×</button></div>
+    <p class="sub">Envie ao motorista. <b>A senha só aparece agora</b> (o painel não guarda senhas); se ele esquecer, use “Novo acesso”.</p>
+    <div class="msg" id="accMsg">${esc(msg)}</div>
+    <div class="mrow"><a class="btn o" href="${esc(wa)}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><button class="btn g" id="accCopy">Copiar mensagem</button><button class="btn g" data-close>Fechar</button></div>`);
+  $("accCopy").onclick = async () => { try { await navigator.clipboard.writeText(msg); $("accCopy").textContent = "Copiado ✓"; } catch { $("accCopy").textContent = "Selecione o texto e copie"; } };
+}
+
+/* ---------------- EQUIPE ---------------- */
+function renderTeam() {
+  const rows = [...equipe].sort((a, b) => (a[1].nome || "").localeCompare(b[1].nome || ""));
+  $("teamOut").innerHTML = `<table class="stack"><thead><tr><th>Nome</th><th>Login</th><th>Papel</th><th></th></tr></thead><tbody>` +
+    rows.map(([e, p]) => `<tr><td data-l="Nome"><b>${esc(p.nome)}</b></td><td data-l="Login">${esc(e)}</td>
+      <td data-l="Papel"><span class="pill">${p.papel === "admin" ? "Administrador" : "Operador"}</span></td>
+      <td>${e === me.email ? `<span class="sub">você</span>` : `<button class="btn r s" data-rm="${esc(e)}">Remover</button>`}</td></tr>`).join("") + `</tbody></table>`;
+}
+$("teamOut").onclick = async e => {
+  const b = e.target.closest("button[data-rm]");
+  if (b && confirm("Remover esta pessoa do painel?")) await deleteDoc(doc(db, "equipe", b.dataset.rm));
+};
+$("newMember").onclick = () => {
+  modal(`<div class="mhead"><h3>Nova pessoa na Central</h3><button class="x" data-close>×</button></div>
+    <form id="tF"><label for="tNome">Nome</label><input id="tNome" required>
+      <label for="tMail">E-mail de login</label><input id="tMail" type="email" required placeholder="ana@getpet.com.br">
+      ${passField("tSenha")}
+      <label for="tPapel">Papel</label><select id="tPapel"><option value="operador">Operador (acompanha, vê vídeos, gerencia motoristas)</option><option value="admin">Administrador (também gerencia a equipe)</option></select>
+      <div class="err" id="tErr"></div>
+      <div class="mrow"><button class="btn o" type="submit" id="tOk">Criar acesso</button><button class="btn g" type="button" data-close>Cancelar</button></div></form>`);
+  $("tF").onsubmit = async ev => {
+    ev.preventDefault(); $("tOk").disabled = true;
+    const email = $("tMail").value.trim().toLowerCase(), nome = $("tNome").value.trim();
+    let senha; try { senha = readPass("tSenha") || genPass(); } catch (e) { $("tErr").textContent = e.message; $("tOk").disabled = false; return; }
+    let criado = true;
+    try { await createUserWithEmailAndPassword(secAuth, email, senha); await signOut(secAuth); }
+    catch (e) { if (e.code === "auth/email-already-in-use") criado = false; else { $("tErr").textContent = "Erro: " + (e.code || e.message); $("tOk").disabled = false; return; } }
+    try { await setDoc(doc(db, "equipe", email), { nome, papel: $("tPapel").value, criadoEm: serverTimestamp() }); }
+    catch (e) { $("tErr").textContent = "Erro: " + (e.code || e.message); $("tOk").disabled = false; return; }
+    const msg = criado ? `Acesso ao painel GetPet Cam:\n\nEndereço: ${location.origin}\nLogin: ${email}\nSenha: ${senha}` : `${email} já tinha login: use a mesma senha de antes.\nEndereço: ${location.origin}`;
+    modal(`<div class="mhead"><h3>Pessoa incluída</h3><button class="x" data-close>×</button></div><div class="msg">${esc(msg)}</div>
+      <div class="mrow"><button class="btn o" id="tCopy">Copiar</button><button class="btn g" data-close>Fechar</button></div>`);
+    $("tCopy").onclick = async () => { try { await navigator.clipboard.writeText(msg); $("tCopy").textContent = "Copiado ✓"; } catch {} };
+  };
+};
+
+/* ---------------- Janela ---------------- */
+function modal(html, wide) { $("mbox").innerHTML = html; $("mbox").classList.toggle("wide", !!wide); show("modal", true); }
+function closeModal() { show("modal", false); $("mbox").innerHTML = ""; clearInterval(liveTimer); }
+$("modal").onclick = e => { if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal(); };
+addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+</script>
+</body>
+</html>

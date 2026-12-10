@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// GetPet Cam — banco de dados (Firestore)
+//  equipe/{email}      pessoas da Central que usam o painel (papel: "admin" ou "operador")
+//  motoristas/{email}  cadastro do motorista (nome, placa, veículo, ativo)
+//  status/{email}      situação ao vivo do celular (gravando, câmera, último sinal)
+//  videos/{id}         lista de vídeos enviados para a nuvem
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function email() {
+      return request.auth != null && request.auth.token.email != null
+             ? request.auth.token.email.lower() : '';
+    }
+    function isEquipe() {
+      return email() != '' && exists(/databases/$(database)/documents/equipe/$(email()));
+    }
+    function isAdmin() {
+      return isEquipe() && get(/databases/$(database)/documents/equipe/$(email())).data.papel == 'admin';
+    }
+
+    // Equipe: todos da equipe veem; só admin inclui/altera/remove.
+    match /equipe/{id} {
+      allow read: if isEquipe();
+      allow write: if isAdmin();
+    }
+
+    // Motoristas: o motorista lê o próprio cadastro; a equipe lê e gerencia todos.
+    match /motoristas/{id} {
+      allow read: if isEquipe() || email() == id;
+      allow write: if isEquipe();
+    }
+
+    // Status ao vivo: o celular do motorista escreve o próprio; a equipe lê todos.
+    match /status/{id} {
+      allow read: if isEquipe() || email() == id;
+      allow write: if email() == id;
+    }
+
+    // Vídeos: o celular registra os próprios (só criar); a equipe lê.
+    match /videos/{id} {
+      allow read: if isEquipe();
+      allow create, update: if email() != '' && request.resource.data.email == email();
+      allow delete: if false;
+    }
+  }
+}
