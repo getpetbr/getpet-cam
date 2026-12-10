@@ -213,7 +213,25 @@ $("cfgSave").onclick = () => {
   location.reload();
 };
 
-const fbCfg = loadConfig();
+/* Escolhe a chave válida (testa cada candidata no Firebase e guarda a que funcionou). */
+async function pickKey(cfg) {
+  const list = CFG.apiKeyCandidates || [];
+  if (!list.length || !cfg) return cfg;
+  let saved = null; try { saved = localStorage.getItem("getpet_key"); } catch {}
+  const order = saved && list.includes(saved) ? [saved, ...list.filter(k => k !== saved)] : list;
+  for (const key of order) {
+    try {
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=${key}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: "teste@getpet.com.br", continueUri: location.origin })
+      });
+      if (r.ok) { try { localStorage.setItem("getpet_key", key); } catch {} return { ...cfg, apiKey: key }; }
+    } catch {}
+  }
+  return null;
+}
+let fbCfg = loadConfig();
+if (!fbCfg && CFG.apiKeyCandidates && CFG.firebase?.projectId) fbCfg = await pickKey(CFG.firebase);
 if (!fbCfg) { show("vSetup", true); throw new Error("sem configuração"); }
 
 const app = initializeApp(fbCfg);
