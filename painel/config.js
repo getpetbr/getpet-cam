@@ -14,5 +14,5 @@ window.GETPET = {
   // Final dos logins criados para os motoristas (não precisa ser um e-mail real)
   dominioLogin: "getpet.com.br",
   // Link para o motorista baixar o app (ex.: link do APK no Google Drive). Vai na mensagem de acesso.
-  linkApp: ""
+  linkApp: "https://drive.google.com/file/d/1hv5BFrImq6j2fLGZoCsRRYfzCALjLlsQ/view?usp=sharing"
 };
